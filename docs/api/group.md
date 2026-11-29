@@ -55,6 +55,34 @@ await recall_group_messages(group_openid, message_id)  # 返回 None
 ```
 
 - `DELETE /v2/groups/{group_openid}/messages/{message_id}` → `None`
+- 限频 10 QPS；**消息发出超过 2 分钟后不可撤回**。
+- 权限：机器人是群管理员时可撤回自己的消息与普通成员的消息（成员消息 id 取
+  `GROUP_AT_MESSAGE_CREATE` / `GROUP_MESSAGE_CREATE` 的 `d.id`）；普通成员只能撤回自己的。
+
+撤回失败时平台用错误码区分几种情况，其中两个是 **2026-11-27 新增**的：
+
+| 常量 | 错误码 | 含义 | 处理 |
+|---|---|---|---|
+| `RECALL_MSG_ID_INVALID` | `40061002` | `message_id` 无效 | 检查 id 来源 |
+| `RECALL_TIME_LIMIT` | `40064004` | 超出撤回时限 | 消息已超 2 分钟，放弃 |
+| `RECALL_NO_PERMISSION` | `40062003` | 无撤回权限 | 确认机器人角色（管理员 / 普通成员） |
+| `RECALL_BY_OTHER` | `40064009` | **已被其他成员撤回** | 目标已不在，通常按成功处理 |
+| `RECALL_BY_BOT` | `40064010` | **已被本机器人撤回** | 同上，重复撤回幂等 |
+| `RECALL_FAILED` | `50065001` | 系统失败 | 稍后重试 |
+
+想让「撤回」幂等，可以直接用预置集合：
+
+```python
+from qqbotsdk.errors import QQBotAPIError, codes
+
+try:
+    await recall_group_messages(group_openid, message_id)
+except QQBotAPIError as exc:
+    if exc.err_code in codes.ALREADY_RECALLED:  # 40064009 / 40064010
+        ...  # 消息已经不在，当作撤回成功
+    else:
+        raise
+```
 
 ### 富媒体上传（三步）
 

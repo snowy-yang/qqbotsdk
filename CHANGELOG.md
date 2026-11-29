@@ -3,6 +3,33 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.5.0] - 2026-11-29
+
+对齐官方 2026-11-27 变更：群消息撤回现在能区分「已被其他成员撤回」与「已被本机器人撤回」。
+
+### 新增
+
+- **消息撤回错误码**（`qqbotsdk.errors.codes`）：`RECALL_PARAM_INVALID`(`40061001`)、`RECALL_MSG_ID_INVALID`(`40061002`)、`RECALL_NO_PERMISSION`(`40062003`)、`RECALL_TIME_LIMIT`(`40064004`)、`RECALL_BY_OTHER`(`40064009`)、`RECALL_BY_BOT`(`40064010`)、`RECALL_FAILED`(`50065001`)、`USER_OPENID_INVALID`(`306009`)
+- **`ALREADY_RECALLED`**：`frozenset({40064009, 40064010})`。命中说明目标消息已经不在，撤回可以按幂等成功处理：
+
+  ```python
+  try:
+      await recall_group_messages(group_openid, message_id)
+  except QQBotAPIError as exc:
+      if exc.err_code not in codes.ALREADY_RECALLED:
+          raise
+  ```
+
+### 文档
+
+- `docs/api/group.md` 的 `recall_group_messages` 补齐权限（管理员可撤回成员消息、成员只能撤回自己的）、10 QPS 限频、2 分钟时限与失败码表
+- `docs/api/user.md` 的「发送与撤回」补单聊撤回的 `306009` / `40061002` / `40064004`，并注明 `40064009` / `40064010` 只在群聊撤回接口返回
+- `docs/errors.md` 新增「消息撤回」小节
+
+### 说明
+
+- `40064009` / `40064010` 目前只出现在官方群聊撤回接口页，单聊撤回页（2026-07-22 版）仍是旧的四条错误码，所以别把这两个码当单聊契约
+
 ## [2.4.0] - 2026-11-21
 
 ### 修复

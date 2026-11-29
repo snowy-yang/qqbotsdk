@@ -96,7 +96,38 @@ MSG_INPUT_TYPE_INVALID: Final = 50059
 MSG_SUBSCRIBE_BUTTON_LIMIT: Final = 304062
 """订阅按钮数量达到上限, 减少按钮数量."""
 
+# ---------------------------------------------------------------- 消息撤回
+# 2026-11-27 起平台用错误码区分「已被其他成员撤回」与「已被本机器人撤回」,
+# 此前两种情况都只能看到一个笼统的失败.
+
+RECALL_PARAM_INVALID: Final = 40061001
+"""撤回请求参数无效, 检查 group_openid / user_openid 格式."""
+
+RECALL_MSG_ID_INVALID: Final = 40061002
+"""撤回请求的 message_id 无效, 检查消息 id 来源(发送响应或事件 ``d.id``)."""
+
+RECALL_NO_PERMISSION: Final = 40062003
+"""无撤回权限. 群聊要求机器人是管理员(可撤回自己的与普通成员的消息), 普通成员只能撤回自己的."""
+
+RECALL_TIME_LIMIT: Final = 40064004
+"""已超出消息撤回时限. 消息发送超过 2 分钟后不可撤回."""
+
+RECALL_BY_OTHER: Final = 40064009
+"""消息已被其他成员撤回(2026-11-27 新增区分)."""
+
+RECALL_BY_BOT: Final = 40064010
+"""消息已被本机器人撤回, 不能重复撤回(2026-11-27 新增区分)."""
+
+RECALL_FAILED: Final = 50065001
+"""消息撤回失败(系统错误), 稍后重试即可."""
+
+ALREADY_RECALLED: Final = frozenset({RECALL_BY_OTHER, RECALL_BY_BOT})
+"""已经不在的消息: 撤回时命中这两个码说明目标已消失, 通常按成功处理."""
+
 # ---------------------------------------------------------------- 用户信息
+
+USER_OPENID_INVALID: Final = 306009
+"""用户 openid 无效, 检查 ``user_openid`` 是否正确(撤回单聊消息等接口返回)."""
 
 USER_NO_FRIENDSHIP: Final = 40184001
 """获取用户基本信息时无好友关系(2026-11-16 新增的 ``GET /v2/users/{openid}/info``)."""
@@ -125,6 +156,7 @@ QQ_STREAM_FETCH_FAILED: Final = 40093007
 """QQ 抓流失败(实践观察). 常见于语音 / 视频链接平台侧拉取失败."""
 
 __all__ = [
+    "ALREADY_RECALLED",
     "APP_INTERFACE_FORBIDDEN",
     "APP_PRIVILEGE_CHECK_FAILED",
     "APP_PRIVILEGE_NOT_PASS",
@@ -155,5 +187,13 @@ __all__ = [
     "MSG_URL_NOT_ALLOWED",
     "MSG_USER_REJECTED",
     "QQ_STREAM_FETCH_FAILED",
+    "RECALL_BY_BOT",
+    "RECALL_BY_OTHER",
+    "RECALL_FAILED",
+    "RECALL_MSG_ID_INVALID",
+    "RECALL_NO_PERMISSION",
+    "RECALL_PARAM_INVALID",
+    "RECALL_TIME_LIMIT",
     "USER_NO_FRIENDSHIP",
+    "USER_OPENID_INVALID",
 ]

@@ -118,6 +118,40 @@ except QQBotAPIError as exc:
 `BOT_OFFLINE`（`40054016`）、`FILE_INFO_INVALID`（`304080`）与几条应用级错误码
 也在这个模块里，完整列表见源码。
 
+### 消息撤回
+
+撤回接口（群聊 `DELETE /v2/groups/{group_openid}/messages/{id}`、单聊
+`DELETE /v2/users/{user_openid}/messages/{id}`）的错误码单独集中在这里。两个
+**2026-11-27 新增**的码让「消息已被撤回」不再是笼统的失败：
+
+| 常量 | 错误码 | 含义 | 处理 |
+|---|---|---|---|
+| `RECALL_PARAM_INVALID` | `40061001` | 撤回请求参数无效 | 检查 `group_openid` / `user_openid` 格式 |
+| `RECALL_MSG_ID_INVALID` | `40061002` | `message_id` 无效 | 检查 id 来源（发送响应的 `id` 或事件 `d.id`） |
+| `RECALL_NO_PERMISSION` | `40062003` | 无撤回权限 | 确认机器人角色（管理员可撤回成员消息） |
+| `RECALL_TIME_LIMIT` | `40064004` | 超出撤回时限 | 消息超过 2 分钟，放弃 |
+| `RECALL_BY_OTHER` | `40064009` | **已被其他成员撤回** | 目标已不在，通常按成功处理 |
+| `RECALL_BY_BOT` | `40064010` | **已被本机器人撤回** | 同上，重复撤回幂等 |
+| `RECALL_FAILED` | `50065001` | 系统失败 | 稍后重试 |
+| `USER_OPENID_INVALID` | `306009` | 用户 openid 无效 | 检查 `user_openid`（单聊撤回返回） |
+
+```python
+from qqbotsdk.errors import QQBotAPIError, codes
+
+try:
+    await recall_group_messages(group_openid, message_id)
+except QQBotAPIError as exc:
+    if exc.err_code in codes.ALREADY_RECALLED:  # 40064009 / 40064010
+        ...  # 消息已经不在，当作撤回成功
+    elif exc.err_code == codes.RECALL_TIME_LIMIT:
+        ...  # 超过 2 分钟，撤不回来了
+    else:
+        raise
+```
+
+`ALREADY_RECALLED` 是 `frozenset({40064009, 40064010})`，两个码各自仍可单独判断。
+注意 `40064009` / `40064010` **只在群聊撤回接口返回**，单聊撤回页没有这两个码。
+
 > `GROUP_FILE_NO_PERMISSION`（`40093005`）与 `QQ_STREAM_FETCH_FAILED`（`40093007`）
 > 未收录在官方公共错误码表中，来自真实 bot 的调用日志，平台可能调整，**不要当成
 > 稳定契约**。

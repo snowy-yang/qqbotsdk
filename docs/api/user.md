@@ -50,6 +50,13 @@ await recall_user_messages(user_openid, resp.id)  # 返回 None
 
 被动回复窗口：**60 分钟、4 次**（按 `msg_id` + `msg_seq` 计数）。
 
+撤回（`recall_user_messages`）：限频 10 QPS，**消息发出超过 2 分钟后不可撤回**；
+常见失败码 `USER_OPENID_INVALID`（`306009`，openid 无效）、
+`RECALL_MSG_ID_INVALID`（`40061002`，message_id 无效）、
+`RECALL_TIME_LIMIT`（`40064004`，超出撤回时限）。
+``40064009`` / ``40064010`` 这两个「已被撤回」的区分码只在**群聊**撤回接口返回，
+单聊接口没有（见 [群聊接口](api/group.md)）。
+
 **`SendUserMessagesRequest`**（全部可选，按 `msg_type` 取用）：
 
 | 字段 | 类型 | 说明 |
